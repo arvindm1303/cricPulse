@@ -1,0 +1,38 @@
+# API Configuration with real keys
+frontend/config.local.js
+frontend/config.prod.js
+config.local.js
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# IDE and Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Node modules (if using any build tools)
+node_modules/
+
+# Build outputs
+dist/
+build/
+*.min.js
+
+# Log files
+*.log
+npm-debug.log*
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# OS files
+Thumbs.db
+.DS_Store
