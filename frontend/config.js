@@ -1,20 +1,30 @@
-// API Configuration for Cricket Score Viewer
-// ==========================================
-// Sign up at https://www.cricapi.com/ to get your free API key
-// Add your API key below after registering
+// Cricket API Configuration
+// TODO: Sign up at https://www.cricapi.com/ to get your free API key
+// After getting the key, replace the placeholder below
 
 const API_CONFIG = {
-  apiKey: 'YOUR_API_KEY_HERE', // Replace with your actual CricAPI key
-  baseUrl: 'https://api.cricapi.com/v1',
-  refreshInterval: 30000, // 30 seconds in milliseconds
-  endpoints: {
-    matches: '/matches',
-    scorecard: '/match_scorecard',
-    squad: '/match_squad'
-  }
+    BASE_URL: 'https://api.cricapi.com/v1',
+    API_KEY: 'YOUR_API_KEY_HERE',
+    
+    // Endpoints
+    ENDPOINTS: {
+        MATCHES: '/matches',
+        SCORECARD: '/match_scorecard',
+        SQUAD: '/match_squad',
+        MATCH_INFO: '/match_info'
+    },
+    
+    // Cache duration in milliseconds (5 minutes)
+    CACHE_DURATION: 5 * 60 * 1000,
+    
+    // Refresh interval for live matches (30 seconds)
+    REFRESH_INTERVAL: 30000,
+    
+    // Request timeout (10 seconds)
+    TIMEOUT: 10000
 };
 
-// Validation function to check if API key is configured
-function isApiKeyConfigured() {
-  return API_CONFIG.apiKey !== 'YOUR_API_KEY_HERE' && API_CONFIG.apiKey.length > 0;
+// Export for use in other modules
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = API_CONFIG;
 }

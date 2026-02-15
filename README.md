@@ -1,253 +1,283 @@
-# Cricket Score Viewer 🏏
+# Cricket Live Scores Viewer
 
-A Cricbuzz-style cricket score viewer with real-time live scores, built with HTML, CSS, and vanilla JavaScript.
+A Cricbuzz-inspired cricket score viewer with real-time live scores, scorecard, and squad views. Built with pure HTML, CSS, and JavaScript using the CricAPI.
+
+![Cricket Live Scores](https://img.shields.io/badge/Status-Bright_Green-success) 
+![Version](https://img.shields.io/badge/Version-1.0.0-blue)
 
 ## Features
 
-- **Live Cricket Scores**: Real-time match updates with auto-refresh
-- **Match Selection**: Browse and select from current/live matches
-- **Scorecard View**: Detailed batting and bowling statistics
-- **Squad View**: Team playing XI and player information
-- **Auto-Refresh**: Automatic updates every 30 seconds for live matches
-- **Responsive Design**: Mobile-first dark theme inspired by Cricbuzz
-- **Error Handling**: Graceful handling of API errors and network issues
-- **Page Visibility API**: Pauses refresh when tab is not visible to save resources
+- 🏏 **Live Match Scores** - Real-time updates for current matches
+- 📊 **Detailed Scorecards** - Complete batting and bowling statistics
+- 👥 **Squad Information** - Playing XI for both teams
+- 🔄 **Auto-Refresh** - Updates every 30 seconds for live matches
+- 📱 **Responsive Design** - Mobile-first, works on all devices
+- 🌙 **Dark Theme** - Easy on the eyes, Cricbuzz-inspired styling
+- ⚡ **Smart Caching** - Reduces API calls and improves performance
 
 ## Screenshots
 
-The application features:
-- Dark theme matching Cricbuzz's visual style
-- Pulsing live indicator for ongoing matches
-- Clean tab-based navigation (Live, Scorecard, Squad)
-- Comprehensive player statistics tables
-- Loading states and error messages
+### Live Score View
+- Current match scores with team names
+- Live indicator for ongoing matches
+- Batsman statistics (runs, balls, 4s, 6s, strike rate)
+- Bowler statistics (overs, maidens, runs, wickets, economy)
+
+### Scorecard View
+- Complete batting tables with dismissal information
+- Detailed bowling figures
+- Extras breakdown (byes, leg byes, wides, no-balls)
+- Innings-wise breakdown
+
+### Squad View
+- Playing XI for both teams
+- Player avatars with initials
+- Player roles and positions
+
+## Prerequisites
+
+- A modern web browser (Chrome, Firefox, Safari, Edge)
+- A free API key from [CricAPI](https://www.cricapi.com/)
 
 ## Setup Instructions
 
-### 1. Get API Key
+### 1. Get Your API Key
 
-1. Visit [cricapi.com](https://www.cricapi.com/)
+1. Visit [https://www.cricapi.com/](https://www.cricapi.com/)
 2. Sign up for a free account
-3. Navigate to the API dashboard
+3. Navigate to your account dashboard
 4. Copy your API key
 
-### 2. Configure API Key
+### 2. Configure the API Key
 
 1. Open `frontend/config.js` in a text editor
 2. Replace `YOUR_API_KEY_HERE` with your actual API key:
 
 ```javascript
 const API_CONFIG = {
-  apiKey: 'YOUR_ACTUAL_API_KEY_HERE', // Paste your key here
-  baseUrl: 'https://api.cricapi.com/v1',
-  // ... rest of config
+    BASE_URL: 'https://api.cricapi.com/v1',
+    API_KEY: 'your_actual_api_key_here',  // Replace this
+    // ... rest of config
 };
 ```
 
+3. Save the file
+
 ### 3. Run the Application
 
-Since this is a static HTML/JS application, you have several options:
+Simply open `frontend/index.html` in your web browser:
 
-**Option A: Direct File Access**
-- Simply open `frontend/index.html` in your web browser
-- No server required for basic usage
+- **Option 1**: Double-click `index.html` to open in default browser
+- **Option 2**: Drag and drop `index.html` into your browser window
+- **Option 3**: Right-click `index.html` → Open with → Your browser
 
-**Option B: Local Server (Recommended)**
-Using Python:
+For development, you can use a local server:
+
 ```bash
+# Using Python 3
 cd frontend
 python -m http.server 8000
-```
-Then visit `http://localhost:8000`
 
-Using Node.js (if you have http-server installed):
-```bash
+# Using Python 2
 cd frontend
-npx http-server
-```
+python -m SimpleHTTPServer 8000
 
-Using PHP:
-```bash
+# Using Node.js (http-server)
 cd frontend
-php -S localhost:8000
+npx http-server -p 8000
 ```
 
-## Usage
+Then visit: `http://localhost:8000`
 
-1. **Select a Match**: Use the dropdown to choose a match from the list
-2. **View Live Score**: The default tab shows live scores with current batsmen and bowlers
-3. **Check Scorecard**: Click the "Scorecard" tab for detailed innings statistics
-4. **View Squad**: Click the "Squad" tab to see team lineups (requires premium API)
-5. **Refresh Manually**: Click the refresh button to force an update
-6. **Auto-Refresh**: Live matches automatically refresh every 30 seconds
+## Usage Guide
 
-## File Structure
+### Selecting a Match
+
+1. Use the dropdown at the top to select a match
+2. Live matches are highlighted with a red indicator (🔴)
+3. The app will automatically load the live score view
+
+### Switching Views
+
+Click on the tabs at the top to switch between:
+- **Live Score** - Current match status and live stats
+- **Scorecard** - Complete batting and bowling figures
+- **Squad** - Team lineups and player information
+
+### Manual Refresh
+
+Click the refresh button (🔄) in the header to:
+- Manually refresh the current view
+- Reload the match list
+- Clear the cache
+
+### Auto-Refresh Behavior
+
+- Live matches auto-refresh every 30 seconds
+- Refreshing pauses when the tab is hidden (saves bandwidth)
+- Resumes automatically when you switch back to the tab
+
+## Project Structure
 
 ```
-cricket-score-viewer/
+cricket-live-scores/
 ├── frontend/
-│   ├── config.js          # API configuration
+│   ├── config.js          # API configuration (add your key here)
 │   ├── index.html         # Main HTML structure
-│   ├── style.css          # Cricbuzz-inspired dark theme
-│   ├── api-service.js     # API interaction layer
+│   ├── style.css          # Dark theme styling
+│   ├── api-service.js     # API interaction module
 │   └── script.js          # Main application logic
-├── README.md              # This file
-└── .gitignore             # Git ignore rules
+├── .gitignore             # Excludes config files with API keys
+└── README.md              # This file
 ```
 
-## API Details
+## API Endpoints Used
 
-### Endpoints Used
+The application uses the following CricAPI endpoints:
 
-- **Matches List**: `/matches` - Get list of current and upcoming matches
-- **Scorecard**: `/match_scorecard` - Get detailed scorecard for a match
-- **Squad**: `/match_squad` - Get team squad information (premium feature)
-
-### Rate Limiting
-
-The free tier of CricAPI has rate limits. The application implements:
-- Response caching (30 seconds)
-- Automatic retry on rate limit errors
-- Graceful error messages when limits are exceeded
-
-### Data Caching
-
-API responses are cached for 30 seconds to reduce API calls and improve performance. Manual refresh bypasses the cache.
-
-## Features Breakdown
-
-### Live Score Tab
-- Team names and current scores
-- Overs completed and run rate
-- Current batsmen statistics (runs, balls, 4s, 6s, strike rate)
-- Current bowler statistics (overs, maidens, runs, wickets, economy)
-- Live indicator (pulsing green dot) for ongoing matches
-- On-strike batsman highlighting
-
-### Scorecard Tab
-- Complete innings information
-- Batting tables with dismissal details
-- Bowling tables with economy rates
-- All players who have batted or bowled
-
-### Squad Tab
-- Playing XI for both teams
-- Player roles and batting order
-- Clean, easy-to-read layout
+- `GET /matches` - List of current and recent matches
+- `GET /match_scorecard` - Detailed scorecard for a match
+- `GET /match_squad` - Squad information for a match
+- `GET /match_info` - Basic match information and live score
 
 ## Technical Details
 
 ### Technologies Used
-- **HTML5**: Semantic markup and structure
-- **CSS3**: Modern styling with Flexbox and Grid
-- **Vanilla JavaScript**: ES6+ modules, Fetch API
-- **CricAPI**: Third-party cricket data API
+
+- **HTML5** - Semantic markup
+- **CSS3** - Flexbox, Grid, CSS Variables, Animations
+- **Vanilla JavaScript** - ES6+, Fetch API, Module Pattern
+
+### Key Features
+
+- **Module Pattern**: API service is encapsulated in a module
+- **Event-Driven Architecture**: All actions triggered by user events
+- **Page Visibility API**: Pauses refresh when tab is hidden
+- **Smart Caching**: 5-minute cache reduces API calls
+- **Error Handling**: Graceful degradation on API failures
+- **Loading States**: Spinners and error messages for better UX
 
 ### Browser Compatibility
-- Chrome/Edge (latest)
-- Firefox (latest)
-- Safari (latest)
-- Mobile browsers (iOS Safari, Chrome Mobile)
 
-### Key Implementation Details
+- Chrome/Edge 90+
+- Firefox 88+
+- Safari 14+
+- Opera 76+
 
-**Module Pattern**
-- API service encapsulated in separate module
-- Clean separation of concerns
-- Easy to test and maintain
+## Configuration Options
 
-**Event-Driven Architecture**
-- Tab switching triggers data loading
-- Visibility API pauses refresh
-- Manual refresh bypasses cache
+You can modify settings in `frontend/config.js`:
 
-**Responsive Design**
-- Mobile-first approach
-- CSS Grid for complex layouts
-- Flexbox for flexible components
-- Touch-friendly UI elements
-
-**Error Handling**
-- Network error detection
-- Invalid API key handling
-- Rate limit detection
-- Missing data graceful degradation
+```javascript
+const API_CONFIG = {
+    BASE_URL: 'https://api.cricapi.com/v1',
+    API_KEY: 'your_key_here',
+    
+    // Cache duration in milliseconds (5 minutes)
+    CACHE_DURATION: 5 * 60 * 1000,
+    
+    // Refresh interval for live matches (30 seconds)
+    REFRESH_INTERVAL: 30000,
+    
+    // Request timeout (10 seconds)
+    TIMEOUT: 10000
+};
+```
 
 ## Troubleshooting
 
-### "API key not configured" error
-- Check that you've added your API key to `frontend/config.js`
-- Ensure the key is not wrapped in quotes if you copied it from the dashboard
-- Verify your API key is active on cricapi.com
+### API Key Issues
 
-### "Rate limit exceeded" error
-- Wait a few moments before refreshing
-- The free tier has limits on API calls per day
-- Consider upgrading to a paid plan for higher limits
+**Problem**: "API key not configured" error
 
-### "No matches available"
-- This can happen when no matches are currently scheduled or live
-- Try again later when matches are scheduled
-- The API only returns matches from the last few days
+**Solution**: 
+1. Open `frontend/config.js`
+2. Replace `YOUR_API_KEY_HERE` with your actual CricAPI key
+3. Refresh the page
 
-### Scorecard not loading
-- Some matches may not have detailed scorecard data available
-- This is more common for older or completed matches
-- Try selecting a different match
+### No Matches Available
 
-### Squad showing as empty
-- Squad data requires a premium API subscription
-- The free tier may not include this endpoint
-- Contact CricAPI support for premium access
+**Problem**: Match dropdown shows "No matches available"
 
-## Development
+**Solution**:
+1. Check your internet connection
+2. Verify your API key is valid
+3. Check if CricAPI service is operational
+4. Some times of day may have fewer live matches
 
-### Adding New Features
-The codebase is structured for easy extension:
-- Add new tabs in `index.html`
-- Implement tab logic in `script.js`
-- Style new components in `style.css`
-- Add API methods in `api-service.js`
+### Data Not Updating
 
-### Customizing the Theme
-Edit CSS variables in `style.css`:
-```css
-:root {
-    --bg-primary: #1a1a2e;
-    --bg-secondary: #16213e;
-    --accent-color: #e94560;
-    --accent-green: #00d26a;
-    /* ... more variables */
-}
-```
+**Problem**: Live scores not refreshing
 
-## API Key Security
+**Solution**:
+1. Click the manual refresh button
+2. Check the browser console for errors
+3. Verify you're not in a cached view (try switching tabs)
+4. Check if the match is actually live
 
-⚠️ **Important**: Never commit your actual API key to version control!
+### Styling Issues
 
-The `.gitignore` file is configured to prevent accidental commits of:
-- Modified `config.js` files with real keys
-- Any files containing sensitive data
+**Problem**: Page looks broken
 
-When sharing your project, always:
-1. Keep `config.js` with placeholder keys
-2. Document how to obtain and add the API key
-3. Use environment variables in production deployments
+**Solution**:
+1. Ensure `style.css` is in the same folder as `index.html`
+2. Clear browser cache
+3. Try a different browser
+
+## Rate Limiting
+
+The free tier of CricAPI has rate limits. The application:
+- Caches responses for 5 minutes
+- Only refreshes live matches every 30 seconds
+- Pauses when tab is hidden
+- Respects the API's rate limits
+
+If you hit rate limits, the app will show an error message. Wait a few minutes before retrying.
+
+## Security Notes
+
+- Your API key is stored in `frontend/config.js`
+- This file is included in `.gitignore` to prevent accidentally committing keys
+- Never share your API key publicly
+- Consider using a proxy server for production deployments
+
+## Future Enhancements
+
+Potential improvements for future versions:
+
+- Ball-by-ball commentary
+- Match predictions and win probability
+- Player profiles and statistics
+- Historical match data
+- Push notifications for wickets and milestones
+- Match highlights and video clips
+- Multiple match comparison
+- Fantasy team integration
+
+## Contributing
+
+This is a standalone project, but feel free to:
+- Report bugs
+- Suggest new features
+- Submit pull requests
+- Improve documentation
 
 ## License
 
-This project is provided as-is for educational purposes. Cricket data is provided by CricAPI subject to their terms of service.
+This project is open source and available for personal and educational use.
 
 ## Credits
 
-- Cricket data powered by [CricAPI](https://www.cricapi.com/)
-- Design inspired by [Cricbuzz](https://www.cricbuzz.com/)
+- **Data Source**: [CricAPI](https://www.cricapi.com/)
+- **Design Inspiration**: [Cricbuzz](https://www.cricbuzz.com/)
+- **Icons**: Emoji-based icons for simplicity
 
 ## Support
 
 For issues related to:
-- **API functionality**: Contact CricAPI support
-- **Application bugs**: Check the code and console for errors
-- **Setup issues**: Review this README's troubleshooting section
+- **API**: Contact [CricAPI Support](https://www.cricapi.com/support)
+- **Application**: Check the troubleshooting section above
 
-Enjoy live cricket scores! 🏏
+---
+
+Made with 🏏 for cricket fans everywhere!

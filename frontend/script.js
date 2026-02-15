@@ -1,573 +1,685 @@
 /**
- * Cricket Score Viewer - Main Application
+ * Main Application Logic for Cricket Live Scores
+ * Handles tab switching, data fetching, and real-time updates
  */
 
-import { CricketApiService } from './api-service.js';
-import { API_CONFIG, isApiKeyConfigured } from './config.js';
+// Application State
+const AppState = {
+    selectedMatchId: null,
+    selectedTab: 'live',
+    refreshInterval: null,
+    isVisible: true,
+    matches: [],
+    lastUpdated: null
+};
 
-class CricketApp {
-    constructor() {
-        this.apiService = null;
-        this.currentMatchId = null;
-        this.matches = [];
-        this.refreshTimer = null;
-        this.isPaused = false;
-        this.currentTab = 'live';
+// DOM Elements
+const elements = {
+    matchSelect: document.getElementById('matchSelect'),
+    refreshBtn: document.getElementById('refreshBtn'),
+    lastUpdated: document.getElementById('lastUpdated'),
+    tabButtons: document.querySelectorAll('.tab-btn'),
+    tabPanes: document.querySelectorAll('.tab-pane'),
+    loadingSpinner: document.getElementById('loadingSpinner'),
+    errorMessage: document.getElementById('errorMessage'),
+    errorText: document.getElementById('errorText'),
+    retryBtn: document.getElementById('retryBtn'),
+    liveScoreContent: document.getElementById('liveScoreContent'),
+    scorecardContent: document.getElementById('scorecardContent'),
+    squadContent: document.getElementById('squadContent')
+};
 
-        this.elements = {
-            matchSelector: document.getElementById('matchSelector'),
-            refreshBtn: document.getElementById('refreshBtn'),
-            loadingMessage: document.getElementById('loadingMessage'),
-            errorMessage: document.getElementById('errorMessage'),
-            errorText: document.getElementById('errorText'),
-            mainContent: document.getElementById('mainContent'),
-            apiKeyWarning: document.getElementById('apiKeyWarning'),
-            liveScoreContent: document.getElementById('liveScoreContent'),
-            scorecardContent: document.getElementById('scorecardContent'),
-            squadContent: document.getElementById('squadContent'),
-            lastUpdated: document.getElementById('lastUpdated'),
-            tabBtns: document.querySelectorAll('.tab-btn'),
-            tabPanels: document.querySelectorAll('.tab-panel')
-        };
+// ==================== Initialization ====================
 
-        this.init();
+/**
+ * Initialize the application
+ */
+async function init() {
+    console.log('Initializing Cricket Live Scores...');
+    
+    // Check if API is configured
+    if (!CricketApiService.isConfigured()) {
+        showError('API key not configured. Please add your API key to config.js');
+        return;
     }
+    
+    // Set up event listeners
+    setupEventListeners();
+    
+    // Set up page visibility for auto-refresh control
+    setupPageVisibility();
+    
+    // Load initial data
+    await loadMatches();
+    
+    // Start auto-refresh
+    startAutoRefresh();
+}
 
-    /**
-     * Initialize the application
-     */
-    init() {
-        // Check API key configuration
-        if (!isApiKeyConfigured()) {
-            this.showApiKeyWarning();
-            return;
-        }
+/**
+ * Set up all event listeners
+ */
+function setupEventListeners() {
+    // Match selection
+    elements.matchSelect.addEventListener('change', handleMatchSelection);
+    
+    // Tab switching
+    elements.tabButtons.forEach(button => {
+        button.addEventListener('click', () => switchTab(button.dataset.tab));
+    });
+    
+    // Manual refresh
+    elements.refreshBtn.addEventListener('click', handleManualRefresh);
+    
+    // Retry button
+    elements.retryBtn.addEventListener('click', handleRetry);
+}
 
-        // Initialize API service
-        this.apiService = new CricketApiService(API_CONFIG);
-
-        // Set up event listeners
-        this.setupEventListeners();
-
-        // Load matches
-        this.loadMatches();
-    }
-
-    /**
-     * Show API key warning
-     */
-    showApiKeyWarning() {
-        this.elements.loadingMessage.style.display = 'none';
-        this.elements.errorMessage.style.display = 'none';
-        this.elements.mainContent.style.display = 'none';
-        this.elements.apiKeyWarning.style.display = 'block';
-    }
-
-    /**
-     * Set up event listeners
-     */
-    setupEventListeners() {
-        // Match selector change
-        this.elements.matchSelector.addEventListener('change', (e) => {
-            this.currentMatchId = e.target.value;
-            if (this.currentMatchId) {
-                this.loadMatchData();
-            }
-        });
-
-        // Refresh button
-        this.elements.refreshBtn.addEventListener('click', () => {
-            this.manualRefresh();
-        });
-
-        // Tab switching
-        this.elements.tabBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                this.switchTab(btn.dataset.tab);
-            });
-        });
-
-        // Page visibility API to pause refresh when tab is hidden
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden) {
-                this.isPaused = true;
-                this.stopAutoRefresh();
-            } else {
-                this.isPaused = false;
-                if (this.currentMatchId) {
-                    this.startAutoRefresh();
-                }
-            }
-        });
-    }
-
-    /**
-     * Load all matches
-     */
-    async loadMatches() {
-        this.showLoading(true);
-        this.hideError();
-
-        try {
-            const response = await this.apiService.getMatches();
-            this.matches = response;
-            this.populateMatchSelector();
-
-            if (this.matches.length > 0) {
-                this.elements.mainContent.style.display = 'block';
-                this.showLoading(false);
-
-                // Auto-select first live match
-                const liveMatch = this.matches.find(m => 
-                    m.status && m.status.toLowerCase().includes('live')
-                );
-
-                if (liveMatch) {
-                    this.currentMatchId = liveMatch.id;
-                    this.elements.matchSelector.value = liveMatch.id;
-                    this.loadMatchData();
-                }
-            } else {
-                this.showError('No matches available at the moment.');
-                this.showLoading(false);
-            }
-        } catch (error) {
-            this.showError(error.message);
-            this.showLoading(false);
-        }
-    }
-
-    /**
-     * Populate match selector dropdown
-     */
-    populateMatchSelector() {
-        this.elements.matchSelector.innerHTML = '<option value="">Select a match...</option>';
-
-        // Sort matches: live first, then others
-        const sortedMatches = [...this.matches].sort((a, b) => {
-            const aLive = a.status && a.status.toLowerCase().includes('live');
-            const bLive = b.status && b.status.toLowerCase().includes('live');
-            if (aLive && !bLive) return -1;
-            if (!aLive && bLive) return 1;
-            return 0;
-        });
-
-        sortedMatches.forEach(match => {
-            const option = document.createElement('option');
-            option.value = match.id;
-            const isLive = match.status && match.status.toLowerCase().includes('live');
-            option.textContent = isLive 
-                ? `🔴 ${match.t1} vs ${match.t2} - ${match.status}`
-                : `${match.t1} vs ${match.t2} - ${match.status || 'Match'}`;
-            this.elements.matchSelector.appendChild(option);
-        });
-    }
-
-    /**
-     * Load data for selected match
-     */
-    async loadMatchData() {
-        if (!this.currentMatchId) return;
-
-        this.stopAutoRefresh();
-
-        try {
-            // Load based on current tab
-            if (this.currentTab === 'live') {
-                await this.loadLiveScore();
-            } else if (this.currentTab === 'scorecard') {
-                await this.loadScorecard();
-            } else if (this.currentTab === 'squad') {
-                await this.loadSquad();
-            }
-
-            this.updateLastUpdated();
-
-            // Start auto-refresh for live matches
-            const match = this.matches.find(m => m.id === this.currentMatchId);
-            if (match && match.status && match.status.toLowerCase().includes('live')) {
-                this.startAutoRefresh();
-            }
-        } catch (error) {
-            this.showError(error.message);
-        }
-    }
-
-    /**
-     * Load live score
-     */
-    async loadLiveScore() {
-        const matchInfo = await this.apiService.getMatchInfo(this.currentMatchId);
-        const match = this.matches.find(m => m.id === this.currentMatchId);
+/**
+ * Set up Page Visibility API to pause refresh when tab is hidden
+ */
+function setupPageVisibility() {
+    document.addEventListener('visibilitychange', () => {
+        AppState.isVisible = document.visibilityState === 'visible';
         
-        this.renderLiveScore(matchInfo, match);
-    }
-
-    /**
-     * Render live score
-     */
-    renderLiveScore(matchInfo, match) {
-        if (!matchInfo) {
-            this.elements.liveScoreContent.innerHTML = `
-                <div class="empty-state">
-                    <div class="empty-state-icon">🏏</div>
-                    <p>Live score data not available for this match.</p>
-                </div>
-            `;
-            return;
+        if (AppState.isVisible) {
+            console.log('Page became visible, refreshing...');
+            refreshCurrentView();
+        } else {
+            console.log('Page hidden, pausing refresh');
         }
+    });
+}
 
-        const isLive = match && match.status && match.status.toLowerCase().includes('live');
+// ==================== Match Loading ====================
 
-        this.elements.liveScoreContent.innerHTML = `
-            <div class="match-info">
-                <div class="match-status ${isLive ? 'live' : ''}">
-                    ${isLive ? '<span class="live-indicator"></span>' : ''} ${match?.status || 'Live'}
-                </div>
-                <div class="teams-container">
-                    <div class="team">
-                        <div class="team-name">${matchInfo.battingTeam}</div>
-                        <div class="team-score">${matchInfo.score}/${matchInfo.wickets}</div>
-                        <div class="overs">${matchInfo.overs} overs</div>
-                    </div>
-                    <div class="vs">vs</div>
-                    <div class="team">
-                        <div class="team-name">${matchInfo.bowlingTeam}</div>
-                        <div class="team-score">Yet to bat</div>
-                        <div class="overs">${matchInfo.overs || 0} overs</div>
-                    </div>
-                </div>
-                <div class="current-stats">
-                    <div class="stat-box">
-                        <div class="stat-label">Run Rate</div>
-                        <div class="stat-value">${matchInfo.runRate || '-'}</div>
-                    </div>
-                    <div class="stat-box">
-                        <div class="stat-label">Current Partnership</div>
-                        <div class="stat-value">${this.calculatePartnership(matchInfo.batsmen)}</div>
-                    </div>
-                </div>
-            </div>
-
-            ${matchInfo.batsmen && matchInfo.batsmen.length > 0 ? `
-                <div class="player-section">
-                    <h3 class="section-header">Batting</h3>
-                    <table class="stats-table">
-                        <thead>
-                            <tr>
-                                <th>Batsman</th>
-                                <th>R</th>
-                                <th>B</th>
-                                <th>4s</th>
-                                <th>6s</th>
-                                <th>SR</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${matchInfo.batsmen.slice(0, 2).map((batsman, index) => `
-                                <tr class="${index === 0 ? 'on-strike' : ''}">
-                                    <td>${batsman.batsman?.name || batsman.name || 'Unknown'}${index === 0 ? ' *' : ''}</td>
-                                    <td class="runs">${batsman.r || 0}</td>
-                                    <td>${batsman.b || 0}</td>
-                                    <td>${batsman['4s'] || 0}</td>
-                                    <td>${batsman['6s'] || 0}</td>
-                                    <td>${batsman.sr || 0}</td>
-                                </tr>
-                            `).join('')}
-                        </tbody>
-                    </table>
-                </div>
-            ` : ''}
-
-            ${matchInfo.bowlers && matchInfo.bowlers.length > 0 ? `
-                <div class="player-section">
-                    <h3 class="section-header">Bowling</h3>
-                    <table class="stats-table">
-                        <thead>
-                            <tr>
-                                <th>Bowler</th>
-                                <th>O</th>
-                                <th>M</th>
-                                <th>R</th>
-                                <th>W</th>
-                                <th>Eco</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${matchInfo.bowlers.slice(0, 2).map(bowler => `
-                                <tr>
-                                    <td>${bowler.bowler?.name || bowler.name || 'Unknown'}</td>
-                                    <td>${bowler.o || 0}</td>
-                                    <td>${bowler.m || 0}</td>
-                                    <td>${bowler.r || 0}</td>
-                                    <td class="runs">${bowler.w || 0}</td>
-                                    <td>${bowler.eco || 0}</td>
-                                </tr>
-                            `).join('')}
-                        </tbody>
-                    </table>
-                </div>
-            ` : ''}
-        `;
-    }
-
-    /**
-     * Calculate partnership from batsmen data
-     */
-    calculatePartnership(batsmen) {
-        if (!batsmen || batsmen.length < 2) return '-';
-        const activeBatsmen = batsmen.slice(0, 2);
-        const totalRuns = activeBatsmen.reduce((sum, b) => sum + (b.r || 0), 0);
-        const totalBalls = activeBatsmen.reduce((sum, b) => sum + (b.b || 0), 0);
-        return totalBalls > 0 ? `${totalRuns} (${totalBalls})` : '-';
-    }
-
-    /**
-     * Load scorecard
-     */
-    async loadScorecard() {
-        const scorecardData = await this.apiService.getScorecard(this.currentMatchId);
-        this.renderScorecard(scorecardData);
-    }
-
-    /**
-     * Render scorecard
-     */
-    renderScorecard(scorecardData) {
-        if (!scorecardData || scorecardData.length === 0) {
-            this.elements.scorecardContent.innerHTML = `
-                <div class="empty-state">
-                    <div class="empty-state-icon">📊</div>
-                    <p>Scorecard not available for this match.</p>
-                </div>
-            `;
-            return;
-        }
-
-        this.elements.scorecardContent.innerHTML = scorecardData.map(inning => `
-            <div class="scorecard-section">
-                <h3 class="scorecard-title">${inning.battingTeam}</h3>
-                <div class="innings-info">
-                    <strong>${inning.score}/${inning.wickets}</strong> in ${inning.overs} overs
-                </div>
-
-                <table class="stats-table">
-                    <thead>
-                        <tr>
-                            <th>Batsman</th>
-                            <th>R</th>
-                            <th>B</th>
-                            <th>4s</th>
-                            <th>6s</th>
-                            <th>SR</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${(inning.batsmen || []).map(batsman => `
-                            <tr class="${batsman.out ? 'out-player' : ''}">
-                                <td>
-                                    ${batsman.batsman?.name || batsman.name || 'Unknown'}
-                                    ${batsman.out ? `<br><small>${batsman.dismissal || ''}</small>` : ''}
-                                </td>
-                                <td class="runs">${batsman.r || 0}</td>
-                                <td>${batsman.b || 0}</td>
-                                <td>${batsman['4s'] || 0}</td>
-                                <td>${batsman['6s'] || 0}</td>
-                                <td>${batsman.sr || 0}</td>
-                            </tr>
-                        `).join('')}
-                    </tbody>
-                </table>
-
-                ${inning.bowlers && inning.bowlers.length > 0 ? `
-                    <h4 class="section-header">Bowling</h4>
-                    <table class="stats-table bowler-table">
-                        <thead>
-                            <tr>
-                                <th>Bowler</th>
-                                <th>O</th>
-                                <th>M</th>
-                                <th>R</th>
-                                <th>W</th>
-                                <th>Eco</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${inning.bowlers.map(bowler => `
-                                <tr>
-                                    <td>${bowler.bowler?.name || bowler.name || 'Unknown'}</td>
-                                    <td>${bowler.o || 0}</td>
-                                    <td>${bowler.m || 0}</td>
-                                    <td>${bowler.r || 0}</td>
-                                    <td class="runs">${bowler.w || 0}</td>
-                                    <td>${bowler.eco || 0}</td>
-                                </tr>
-                            `).join('')}
-                        </tbody>
-                    </table>
-                ` : ''}
-            </div>
-        `).join('');
-    }
-
-    /**
-     * Load squad
-     */
-    async loadSquad() {
-        const match = this.matches.find(m => m.id === this.currentMatchId);
-        const squadData = await this.apiService.getSquad(this.currentMatchId);
-        this.renderSquad(squadData, match);
-    }
-
-    /**
-     * Render squad
-     */
-    renderSquad(squadData, match) {
-        if (!squadData || squadData.length === 0) {
-            this.elements.squadContent.innerHTML = `
-                <div class="empty-state">
-                    <div class="empty-state-icon">👥</div>
-                    <p>Squad information not available for this match.</p>
-                    <p class="text-secondary">Squad data requires a premium API subscription.</p>
-                </div>
-            `;
-            return;
-        }
-
-        this.elements.squadContent.innerHTML = `
-            <div class="squad-container">
-                ${squadData.map(squad => `
-                    <div class="team-squad">
-                        <h3 class="squad-team-name">${squad.team}</h3>
-                        <ul class="player-list">
-                            ${(squad.players || []).map(player => `
-                                <li>
-                                    <span class="player-name">${player.name || 'Unknown'}</span>
-                                    <span class="player-role">${player.role || 'Player'}</span>
-                                </li>
-                            `).join('')}
-                        </ul>
-                    </div>
-                `).join('')}
-            </div>
-        `;
-    }
-
-    /**
-     * Switch between tabs
-     */
-    switchTab(tabName) {
-        this.currentTab = tabName;
-
-        // Update button states
-        this.elements.tabBtns.forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.tab === tabName);
-        });
-
-        // Update panel visibility
-        this.elements.tabPanels.forEach(panel => {
-            panel.classList.toggle('active', panel.id === `${tabName}Tab`);
-        });
-
-        // Load data for the selected tab
-        if (this.currentMatchId) {
-            this.loadMatchData();
-        }
-    }
-
-    /**
-     * Manual refresh
-     */
-    async manualRefresh() {
-        this.elements.refreshBtn.classList.add('spinning');
+/**
+ * Load available matches
+ */
+async function loadMatches() {
+    showLoading(true);
+    hideError();
+    
+    try {
+        const matches = await CricketApiService.getMatches();
+        AppState.matches = matches;
+        populateMatchDropdown(matches);
         
-        try {
-            // Clear cache to force fresh data
-            this.apiService.clearCache();
-            
-            // Reload matches to get latest list
-            await this.loadMatches();
-            
-            // If a match is selected, reload its data
-            if (this.currentMatchId) {
-                await this.loadMatchData();
-            }
-        } finally {
-            setTimeout(() => {
-                this.elements.refreshBtn.classList.remove('spinning');
-            }, 600);
+        // Auto-select first live match if available
+        const liveMatch = matches.find(m => m.status === 'live' || m.status === 'in-progress');
+        if (liveMatch) {
+            elements.matchSelect.value = liveMatch.id;
+            await handleMatchSelection();
         }
-    }
-
-    /**
-     * Start auto-refresh timer
-     */
-    startAutoRefresh() {
-        if (this.isPaused) return;
         
-        this.stopAutoRefresh();
-        this.refreshTimer = setInterval(() => {
-            if (!document.hidden && this.currentMatchId) {
-                this.loadMatchData();
-            }
-        }, API_CONFIG.refreshInterval);
-    }
-
-    /**
-     * Stop auto-refresh timer
-     */
-    stopAutoRefresh() {
-        if (this.refreshTimer) {
-            clearInterval(this.refreshTimer);
-            this.refreshTimer = null;
-        }
-    }
-
-    /**
-     * Update last updated timestamp
-     */
-    updateLastUpdated() {
-        const now = new Date();
-        this.elements.lastUpdated.textContent = now.toLocaleTimeString();
-    }
-
-    /**
-     * Show loading state
-     */
-    showLoading(show) {
-        this.elements.loadingMessage.style.display = show ? 'block' : 'none';
-        this.elements.mainContent.style.display = show ? 'none' : 'block';
-    }
-
-    /**
-     * Show error message
-     */
-    showError(message) {
-        this.elements.errorText.textContent = message;
-        this.elements.errorMessage.style.display = 'block';
-        this.elements.loadingMessage.style.display = 'none';
-        this.elements.mainContent.style.display = 'none';
-    }
-
-    /**
-     * Hide error message
-     */
-    hideError() {
-        this.elements.errorMessage.style.display = 'none';
-    }
-
-    /**
-     * Cleanup on page unload
-     */
-    cleanup() {
-        this.stopAutoRefresh();
+    } catch (error) {
+        console.error('Error loading matches:', error);
+        showError(`Failed to load matches: ${error.message}`);
+    } finally {
+        showLoading(false);
     }
 }
 
-// Initialize the app
-const app = new CricketApp();
+/**
+ * Populate match dropdown with available matches
+ */
+function populateMatchDropdown(matches) {
+    elements.matchSelect.innerHTML = '<option value="">Select a match...</option>';
+    
+    if (!matches || matches.length === 0) {
+        const option = document.createElement('option');
+        option.textContent = 'No matches available';
+        option.disabled = true;
+        elements.matchSelect.appendChild(option);
+        return;
+    }
+    
+    // Sort live matches first
+    const sortedMatches = [...matches].sort((a, b) => {
+        const aLive = a.status === 'live' || a.status === 'in-progress';
+        const bLive = b.status === 'live' || b.status === 'in-progress';
+        if (aLive && !bLive) return -1;
+        if (!aLive && bLive) return 1;
+        return 0;
+    });
+    
+    sortedMatches.forEach(match => {
+        const option = document.createElement('option');
+        option.value = match.id;
+        
+        const isLive = match.status === 'live' || match.status === 'in-progress';
+        const status = isLive ? '🔴 ' : '';
+        option.textContent = `${status}${match.t1} vs ${match.t2} - ${match.status}`;
+        
+        elements.matchSelect.appendChild(option);
+    });
+}
 
-// Cleanup on page unload
-window.addEventListener('beforeunload', () => {
-    app.cleanup();
-});
+// ==================== Tab Switching ====================
+
+/**
+ * Switch between tabs
+ * @param {string} tabName - Tab name to switch to
+ */
+function switchTab(tabName) {
+    AppState.selectedTab = tabName;
+    
+    // Update tab buttons
+    elements.tabButtons.forEach(button => {
+        button.classList.toggle('active', button.dataset.tab === tabName);
+    });
+    
+    // Update tab panes
+    elements.tabPanes.forEach(pane => {
+        pane.classList.toggle('active', pane.id === `${tabName}-tab`);
+    });
+    
+    // Refresh content if match is selected
+    if (AppState.selectedMatchId) {
+        refreshCurrentView();
+    }
+}
+
+// ==================== Data Loading ====================
+
+/**
+ * Handle match selection change
+ */
+async function handleMatchSelection() {
+    AppState.selectedMatchId = elements.matchSelect.value;
+    
+    if (!AppState.selectedMatchId) {
+        clearAllContent();
+        return;
+    }
+    
+    // Clear cache for this match to get fresh data
+    CricketApiService.clearCache(`scorecard_${AppState.selectedMatchId}`);
+    CricketApiService.clearCache(`squad_${AppState.selectedMatchId}`);
+    
+    await refreshCurrentView();
+}
+
+/**
+ * Refresh current view based on selected tab
+ */
+async function refreshCurrentView() {
+    if (!AppState.selectedMatchId) return;
+    
+    switch (AppState.selectedTab) {
+        case 'live':
+            await loadLiveScore();
+            break;
+        case 'scorecard':
+            await loadScorecard();
+            break;
+        case 'squad':
+            await loadSquad();
+            break;
+    }
+    
+    updateLastUpdated();
+}
+
+/**
+ * Load live score data
+ */
+async function loadLiveScore() {
+    showLoading(true);
+    hideError();
+    
+    try {
+        const matchInfo = await CricketApiService.getMatchInfo(AppState.selectedMatchId);
+        renderLiveScore(matchInfo);
+    } catch (error) {
+        console.error('Error loading live score:', error);
+        showError(`Failed to load live score: ${error.message}`);
+    } finally {
+        showLoading(false);
+    }
+}
+
+/**
+ * Load scorecard data
+ */
+async function loadScorecard() {
+    showLoading(true);
+    hideError();
+    
+    try {
+        const scorecard = await CricketApiService.getScorecard(AppState.selectedMatchId);
+        renderScorecard(scorecard);
+    } catch (error) {
+        console.error('Error loading scorecard:', error);
+        showError(`Failed to load scorecard: ${error.message}`);
+    } finally {
+        showLoading(false);
+    }
+}
+
+/**
+ * Load squad data
+ */
+async function loadSquad() {
+    showLoading(true);
+    hideError();
+    
+    try {
+        const squad = await CricketApiService.getSquad(AppState.selectedMatchId);
+        renderSquad(squad);
+    } catch (error) {
+        console.error('Error loading squad:', error);
+        showError(`Failed to load squad: ${error.message}`);
+    } finally {
+        showLoading(false);
+    }
+}
+
+// ==================== Rendering Functions ====================
+
+/**
+ * Render live score view
+ */
+function renderLiveScore(matchInfo) {
+    if (!matchInfo) {
+        elements.liveScoreContent.innerHTML = createNoData('No live score data available');
+        return;
+    }
+    
+    const html = `
+        <div class="match-header">
+            <div class="teams">
+                <div class="team">
+                    <div class="team-name">${matchInfo.t1}</div>
+                    <div class="team-score">${matchInfo.t1s || 'Yet to bat'}</div>
+                </div>
+                <div class="team-vs">VS</div>
+                <div class="team">
+                    <div class="team-name">${matchInfo.t2}</div>
+                    <div class="team-score">${matchInfo.t2s || 'Yet to bat'}</div>
+                </div>
+            </div>
+            <div class="match-status">
+                ${matchInfo.status === 'live' ? '<span class="live-badge">LIVE</span>' : ''}
+                <span>${matchInfo.status}</span>
+            </div>
+        </div>
+        
+        ${renderBattingStats(matchInfo)}
+        ${renderBowlerStats(matchInfo)}
+    `;
+    
+    elements.liveScoreContent.innerHTML = html;
+}
+
+/**
+ * Render batting statistics
+ */
+function renderBattingStats(matchInfo) {
+    if (!matchInfo.batting || matchInfo.batting.length === 0) {
+        return '';
+    }
+    
+    const batting = matchInfo.batting[0];
+    return `
+        <div class="score-section">
+            <div class="section-header">
+                <span class="section-title">Batting</span>
+                <span class="overs-info">${batting.score || '0/0'} (${batting.overs || '0'} overs)</span>
+            </div>
+            <table class="stats-table">
+                <thead>
+                    <tr>
+                        <th>Batsman</th>
+                        <th class="numeric">R</th>
+                        <th class="numeric">B</th>
+                        <th class="numeric">4s</th>
+                        <th class="numeric">6s</th>
+                        <th class="numeric">SR</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${batting.batters && batting.batters.map(batter => `
+                        <tr>
+                            <td>
+                                <div class="player-name">${batter.batter}</div>
+                                ${batter.out ? `<div class="dismissal-info">out: ${batter.out}</div>` : ''}
+                            </td>
+                            <td class="numeric runs">${batter.r || 0}</td>
+                            <td class="numeric">${batter.b || 0}</td>
+                            <td class="numeric">${batter['4s'] || 0}</td>
+                            <td class="numeric">${batter['6s'] || 0}</td>
+                            <td class="numeric">${batter.sr || '0.00'}</td>
+                        </tr>
+                    `).join('') || '<tr><td colspan="6" class="text-center">No batting data</td></tr>'}
+                </tbody>
+            </table>
+        </div>
+    `;
+}
+
+/**
+ * Render bowler statistics
+ */
+function renderBowlerStats(matchInfo) {
+    if (!matchInfo.bowling || matchInfo.bowling.length === 0) {
+        return '';
+    }
+    
+    const bowling = matchInfo.bowling[0];
+    return `
+        <div class="score-section">
+            <div class="section-header">
+                <span class="section-title">Bowling</span>
+            </div>
+            <table class="stats-table">
+                <thead>
+                    <tr>
+                        <th>Bowler</th>
+                        <th class="numeric">O</th>
+                        <th class="numeric">M</th>
+                        <th class="numeric">R</th>
+                        <th class="numeric">W</th>
+                        <th class="numeric">ECO</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${bowling.bowlers && bowling.bowlers.map(bowler => `
+                        <tr>
+                            <td class="player-name">${bowler.bowler}</td>
+                            <td class="numeric">${bowler.o || 0}</td>
+                            <td class="numeric">${bowler.m || 0}</td>
+                            <td class="numeric">${bowler.r || 0}</td>
+                            <td class="numeric runs">${bowler.w || 0}</td>
+                            <td class="numeric">${bowler.eco || '0.00'}</td>
+                        </tr>
+                    `).join('') || '<tr><td colspan="6" class="text-center">No bowling data</td></tr>'}
+                </tbody>
+            </table>
+        </div>
+    `;
+}
+
+/**
+ * Render scorecard view
+ */
+function renderScorecard(scorecard) {
+    if (!scorecard || scorecard.length === 0) {
+        elements.scorecardContent.innerHTML = createNoData('No scorecard data available');
+        return;
+    }
+    
+    let html = '';
+    
+    scorecard.forEach((inning, index) => {
+        html += `
+            <div class="innings-header">
+                ${inning.inning || `Inning ${index + 1}`}
+            </div>
+            
+            ${renderBattingTable(inning.batting)}
+            ${renderBowlingTable(inning.bowling)}
+        `;
+    });
+    
+    elements.scorecardContent.innerHTML = html;
+}
+
+/**
+ * Render batting table for scorecard
+ */
+function renderBattingTable(batting) {
+    if (!batting) return '';
+    
+    return `
+        <div class="batting-table">
+            <div class="table-header">Batting</div>
+            <table class="stats-table">
+                <thead>
+                    <tr>
+                        <th>Batsman</th>
+                        <th class="numeric">R</th>
+                        <th class="numeric">B</th>
+                        <th class="numeric">4s</th>
+                        <th class="numeric">6s</th>
+                        <th class="numeric">SR</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${batting.map(batter => `
+                        <tr>
+                            <td>
+                                <div class="player-name">${batter.batter}</div>
+                                ${batter.out ? `<div class="dismissal-info">${batter.out}</div>` : ''}
+                            </td>
+                            <td class="numeric runs">${batter.r || 0}</td>
+                            <td class="numeric">${batter.b || 0}</td>
+                            <td class="numeric">${batter['4s'] || 0}</td>
+                            <td class="numeric">${batter['6s'] || 0}</td>
+                            <td class="numeric">${batter.sr || '0.00'}</td>
+                        </tr>
+                    `).join('')}
+                    ${batting.total ? `
+                        <tr class="total-row">
+                            <td>Total</td>
+                            <td class="numeric runs">${batting.total.r || 0}/${batting.total.w || 0}</td>
+                            <td class="numeric" colspan="4">${batting.total.overs || '0'} overs</td>
+                        </tr>
+                    ` : ''}
+                    ${batting.extras ? `
+                        <tr class="extras-row">
+                            <td>Extras</td>
+                            <td class="numeric">${batting.extras.r || 0}</td>
+                            <td class="numeric" colspan="4">
+                                (b ${batting.extras.b || 0}, lb ${batting.extras.lb || 0}, w ${batting.extras.wd || 0}, nb ${batting.extras.nb || 0})
+                            </td>
+                        </tr>
+                    ` : ''}
+                </tbody>
+            </table>
+        </div>
+    `;
+}
+
+/**
+ * Render bowling table for scorecard
+ */
+function renderBowlingTable(bowling) {
+    if (!bowling) return '';
+    
+    return `
+        <div class="bowling-table">
+            <div class="table-header">Bowling</div>
+            <table class="stats-table">
+                <thead>
+                    <tr>
+                        <th>Bowler</th>
+                        <th class="numeric">O</th>
+                        <th class="numeric">M</th>
+                        <th class="numeric">R</th>
+                        <th class="numeric">W</th>
+                        <th class="numeric">ECO</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${bowling.map(bowler => `
+                        <tr>
+                            <td class="player-name">${bowler.bowler}</td>
+                            <td class="numeric">${bowler.o || 0}</td>
+                            <td class="numeric">${bowler.m || 0}</td>
+                            <td class="numeric">${bowler.r || 0}</td>
+                            <td class="numeric runs">${bowler.w || 0}</td>
+                            <td class="numeric">${bowler.eco || '0.00'}</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        </div>
+    `;
+}
+
+/**
+ * Render squad view
+ */
+function renderSquad(squad) {
+    if (!squad || squad.length === 0) {
+        elements.squadContent.innerHTML = createNoData('No squad data available');
+        return;
+    }
+    
+    let html = '';
+    
+    squad.forEach(teamSquad => {
+        html += `
+            <div class="squad-section">
+                <div class="squad-header">
+                    <span class="squad-team-name">${teamSquad.team}</span>
+                    <span>Playing XI</span>
+                </div>
+                <div class="squad-list">
+                    ${teamSquad.players && teamSquad.players.map((player, index) => `
+                        <div class="squad-player">
+                            <div class="player-avatar">${getPlayerInitials(player.name)}</div>
+                            <div class="player-info">
+                                <div class="player-name">${player.name}</div>
+                                <div class="player-role">${player.role || 'Player'}</div>
+                            </div>
+                        </div>
+                    `).join('') || '<p>No players available</p>'}
+                </div>
+            </div>
+        `;
+    });
+    
+    elements.squadContent.innerHTML = html;
+}
+
+/**
+ * Get player initials for avatar
+ */
+function getPlayerInitials(name) {
+    if (!name) return '?';
+    const parts = name.trim().split(' ');
+    if (parts.length === 1) {
+        return parts[0].charAt(0).toUpperCase();
+    }
+    return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+}
+
+// ==================== Auto-Refresh ====================
+
+/**
+ * Start auto-refresh interval
+ */
+function startAutoRefresh() {
+    if (AppState.refreshInterval) {
+        clearInterval(AppState.refreshInterval);
+    }
+    
+    AppState.refreshInterval = setInterval(async () => {
+        if (AppState.isVisible && AppState.selectedMatchId) {
+            console.log('Auto-refreshing...');
+            await refreshCurrentView();
+        }
+    }, API_CONFIG.REFRESH_INTERVAL);
+    
+    console.log(`Auto-refresh started (every ${API_CONFIG.REFRESH_INTERVAL / 1000}s)`);
+}
+
+/**
+ * Handle manual refresh button click
+ */
+async function handleManualRefresh() {
+    elements.refreshBtn.classList.add('spinning');
+    
+    // Clear all cache
+    CricketApiService.clearCache();
+    
+    // Reload matches and current view
+    await loadMatches();
+    if (AppState.selectedMatchId) {
+        await refreshCurrentView();
+    }
+    
+    setTimeout(() => {
+        elements.refreshBtn.classList.remove('spinning');
+    }, 1000);
+}
+
+/**
+ * Handle retry button click
+ */
+async function handleRetry() {
+    if (AppState.selectedMatchId) {
+        await refreshCurrentView();
+    } else {
+        await loadMatches();
+    }
+}
+
+// ==================== UI Helpers ====================
+
+/**
+ * Show/hide loading spinner
+ */
+function showLoading(show) {
+    if (show) {
+        elements.loadingSpinner.classList.remove('hidden');
+    } else {
+        elements.loadingSpinner.classList.add('hidden');
+    }
+}
+
+/**
+ * Show error message
+ */
+function showError(message) {
+    elements.errorText.textContent = message;
+    elements.errorMessage.classList.remove('hidden');
+}
+
+/**
+ * Hide error message
+ */
+function hideError() {
+    elements.errorMessage.classList.add('hidden');
+}
+
+/**
+ * Update last updated timestamp
+ */
+function updateLastUpdated() {
+    const now = new Date();
+    AppState.lastUpdated = now;
+    elements.lastUpdated.textContent = `Updated: ${now.toLocaleTimeString()}`;
+}
+
+/**
+ * Clear all content views
+ */
+function clearAllContent() {
+    elements.liveScoreContent.innerHTML = createNoData('Select a match to view live scores');
+    elements.scorecardContent.innerHTML = createNoData('Select a match to view scorecard');
+    elements.squadContent.innerHTML = createNoData('Select a match to view squad');
+}
+
+/**
+ * Create no data placeholder
+ */
+function createNoData(message) {
+    return `
+        <div class="no-data">
+            <span class="no-data-icon">📊</span>
+            <p>${message}</p>
+        </div>
+    `;
+}
+
+// ==================== Start Application ====================
+
+// Initialize when DOM is ready
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+} else {
+    init();
+}

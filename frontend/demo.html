@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cricket Live Scores - Demo</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .demo-notice {
+            background: var(--warning-color);
+            color: #000;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            text-align: center;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="demo-notice">
+            🏏 Demo Mode - This is a UI preview. Add your API key to config.js for real data!
+        </div>
+
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <span class="logo-icon">🏏</span>
+                <span class="logo-text">CricketLive</span>
+            </div>
+            <div class="refresh-controls">
+                <button class="refresh-btn" title="Refresh">
+                    <span class="refresh-icon">🔄</span>
+                </button>
+                <span class="last-updated">Updated: Just now</span>
+            </div>
+        </header>
+
+        <!-- Match Selection -->
+        <section class="match-selector">
+            <div class="selector-label">Select Match:</div>
+            <select class="match-select">
+                <option value="1">🔴 India vs Australia - live</option>
+                <option value="2">England vs South Africa - scheduled</option>
+                <option value="3">New Zealand vs Pakistan - finished</option>
+            </select>
+        </section>
+
+        <!-- Tabs -->
+        <nav class="tabs">
+            <button class="tab-btn active" data-tab="live">
+                <span class="live-indicator"></span>
+                Live Score
+            </button>
+            <button class="tab-btn" data-tab="scorecard">Scorecard</button>
+            <button class="tab-btn" data-tab="squad">Squad</button>
+        </nav>
+
+        <!-- Tab Content -->
+        <main class="tab-content">
+            <!-- Live Score Tab -->
+            <div id="live-tab" class="tab-pane active">
+                <div class="match-header">
+                    <div class="teams">
+                        <div class="team">
+                            <div class="team-name">India</div>
+                            <div class="team-score">245/4</div>
+                        </div>
+                        <div class="team-vs">VS</div>
+                        <div class="team">
+                            <div class="team-name">Australia</div>
+                            <div class="team-score">Yet to bat</div>
+                        </div>
+                    </div>
+                    <div class="match-status">
+                        <span class="live-badge">LIVE</span>
+                        <span>India won the toss and elected to bat</span>
+                    </div>
+                </div>
+
+                <div class="score-section">
+                    <div class="section-header">
+                        <span class="section-title">Batting</span>
+                        <span class="overs-info">245/4 (42.3 overs)</span>
+                    </div>
+                    <table class="stats-table">
+                        <thead>
+                            <tr>
+                                <th>Batsman</th>
+                                <th class="numeric">R</th>
+                                <th class="numeric">B</th>
+                                <th class="numeric">4s</th>
+                                <th class="numeric">6s</th>
+                                <th class="numeric">SR</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    <div class="player-name">Virat Kohli</div>
+                                    <div class="dismissal-info">batting</div>
+                                </td>
+                                <td class="numeric runs">82</td>
+                                <td class="numeric">65</td>
+                                <td class="numeric">8</td>
+                                <td class="numeric">2</td>
+                                <td class="numeric">126.15</td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="player-name">Hardik Pandya</div>
+                                    <div class="dismissal-info">batting</div>
+                                </td>
+                                <td class="numeric runs">45</td>
+                                <td class="numeric">32</td>
+                                <td class="numeric">4</td>
+                                <td class="numeric">2</td>
+                                <td class="numeric">140.62</td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="player-name">Rohit Sharma</div>
+                                    <div class="dismissal-info">c Smith b Starc</div>
+                                </td>
+                                <td class="numeric">47</td>
+                                <td class="numeric">38</td>
+                                <td class="numeric">6</td>
+                                <td class="numeric">1</td>
+                                <td class="numeric">123.68</td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="player-name">KL Rahul</div>
+                                    <div class="dismissal-info">c Warner b Cummins</div>
+                                </td>
+                                <td class="numeric">34</td>
+                                <td class="numeric">45</td>
+                                <td class="numeric">3</td>
+                                <td class="numeric">0</td>
+                                <td class="numeric">75.55</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="score-section">
+                    <div class="section-header">
+                        <span class="section-title">Bowling</span>
+                    </div>
+                    <table class="stats-table">
+                        <thead>
+                            <tr>
+                                <th>Bowler</th>
+                                <th class="numeric">O</th>
+                                <th class="numeric">M</th>
+                                <th class="numeric">R</th>
+                                <th class="numeric">W</th>
+                                <th class="numeric">ECO</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="player-name">Mitchell Starc</td>
+                                <td class="numeric">8</td>
+                                <td class="numeric">1</td>
+                                <td class="numeric">52</td>
+                                <td class="numeric runs">2</td>
+                                <td class="numeric">6.50</td>
+                            </tr>
+                            <tr>
+                                <td class="player-name">Pat Cummins</td>
+                                <td class="numeric">9</td>
+                                <td class="numeric">0</td>
+                                <td class="numeric">58</td>
+                                <td class="numeric runs">1</td>
+                                <td class="numeric">6.44</td>
+                            </tr>
+                            <tr>
+                                <td class="player-name">Josh Hazlewood</td>
+                                <td class="numeric">8</td>
+                                <td class="numeric">0</td>
+                                <td class="numeric">48</td>
+                                <td class="numeric runs">1</td>
+                                <td class="numeric">6.00</td>
+                            </tr>
+                            <tr>
+                                <td class="player-name">Adam Zampa</td>
+                                <td class="numeric">7</td>
+                                <td class="numeric">1</td>
+                                <td class="numeric">42</td>
+                                <td class="numeric runs">0</td>
+                                <td class="numeric">6.00</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Scorecard Tab (demo) -->
+            <div id="scorecard-tab" class="tab-pane">
+                <div class="innings-header">
+                    India - 1st Innings
+                </div>
+                <div class="batting-table">
+                    <div class="table-header">Batting</div>
+                    <table class="stats-table">
+                        <thead>
+                            <tr>
+                                <th>Batsman</th>
+                                <th class="numeric">R</th>
+                                <th class="numeric">B</th>
+                                <th class="numeric">4s</th>
+                                <th class="numeric">6s</th>
+                                <th class="numeric">SR</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    <div class="player-name">Rohit Sharma</div>
+                                    <div class="dismissal-info">c Smith b Starc</div>
+                                </td>
+                                <td class="numeric">47</td>
+                                <td class="numeric">38</td>
+                                <td class="numeric">6</td>
+                                <td class="numeric">1</td>
+                                <td class="numeric">123.68</td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="player-name">Shubman Gill</div>
+                                    <div class="dismissal-info">c Warner b Cummins</div>
+                                </td>
+                                <td class="numeric">28</td>
+                                <td class="numeric">35</td>
+                                <td class="numeric">4</td>
+                                <td class="numeric">0</td>
+                                <td class="numeric">80.00</td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="player-name">Virat Kohli</div>
+                                    <div class="dismissal-info">batting</div>
+                                </td>
+                                <td class="numeric runs">82</td>
+                                <td class="numeric">65</td>
+                                <td class="numeric">8</td>
+                                <td class="numeric">2</td>
+                                <td class="numeric">126.15</td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="player-name">KL Rahul</div>
+                                    <div class="dismissal-info">c Carey b Zampa</div>
+                                </td>
+                                <td class="numeric">34</td>
+                                <td class="numeric">45</td>
+                                <td class="numeric">3</td>
+                                <td class="numeric">0</td>
+                                <td class="numeric">75.55</td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="player-name">Hardik Pandya</div>
+                                    <div class="dismissal-info">batting</div>
+                                </td>
+                                <td class="numeric runs">45</td>
+                                <td class="numeric">32</td>
+                                <td class="numeric">4</td>
+                                <td class="numeric">2</td>
+                                <td class="numeric">140.62</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Squad Tab (demo) -->
+            <div id="squad-tab" class="tab-pane">
+                <div class="squad-section">
+                    <div class="squad-header">
+                        <span class="squad-team-name">India</span>
+                        <span>Playing XI</span>
+                    </div>
+                    <div class="squad-list">
+                        <div class="squad-player">
+                            <div class="player-avatar">RS</div>
+                            <div class="player-info">
+                                <div class="player-name">Rohit Sharma</div>
+                                <div class="player-role">Captain, Batsman</div>
+                            </div>
+                        </div>
+                        <div class="squad-player">
+                            <div class="player-avatar">SG</div>
+                            <div class="player-info">
+                                <div class="player-name">Shubman Gill</div>
+                                <div class="player-role">Batsman</div>
+                            </div>
+                        </div>
+                        <div class="squad-player">
+                            <div class="player-avatar">VK</div>
+                            <div class="player-info">
+                                <div class="player-name">Virat Kohli</div>
+                                <div class="player-role">Batsman</div>
+                            </div>
+                        </div>
+                        <div class="squad-player">
+                            <div class="player-avatar">KL</div>
+                            <div class="player-info">
+                                <div class="player-name">KL Rahul</div>
+                                <div class="player-role">Wicket-keeper</div>
+                            </div>
+                        </div>
+                        <div class="squad-player">
+                            <div class="player-avatar">HP</div>
+                            <div class="player-info">
+                                <div class="player-name">Hardik Pandya</div>
+                                <div class="player-role">All-rounder</div>
+                            </div>
+                        </div>
+                        <div class="squad-player">
+                            <div class="player-avatar">RA</div>
+                            <div class="player-info">
+                                <div class="player-name">Ravindra Jadeja</div>
+                                <div class="player-role">All-rounder</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="squad-section">
+                    <div class="squad-header">
+                        <span class="squad-team-name">Australia</span>
+                        <span>Playing XI</span>
+                    </div>
+                    <div class="squad-list">
+                        <div class="squad-player">
+                            <div class="player-avatar">DW</div>
+                            <div class="player-info">
+                                <div class="player-name">David Warner</div>
+                                <div class="player-role">Batsman</div>
+                            </div>
+                        </div>
+                        <div class="squad-player">
+                            <div class="player-avatar">TS</div>
+                            <div class="player-info">
+                                <div class="player-name">Travis Head</div>
+                                <div class="player-role">Batsman</div>
+                            </div>
+                        </div>
+                        <div class="squad-player">
+                            <div class="player-avatar">SS</div>
+                            <div class="player-info">
+                                <div class="player-name">Steve Smith</div>
+                                <div class="player-role">Batsman</div>
+                            </div>
+                        </div>
+                        <div class="squad-player">
+                            <div class="player-avatar">MC</div>
+                            <div class="player-info">
+                                <div class="player-name">Marnus Labuschagne</div>
+                                <div class="player-role">Batsman</div>
+                            </div>
+                        </div>
+                        <div class="squad-player">
+                            <div class="player-avatar">GC</div>
+                            <div class="player-info">
+                                <div class="player-name">Glenn Maxwell</div>
+                                <div class="player-role">All-rounder</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Demo Mode - Add API key to config.js for real data | Powered by CricAPI</p>
+        </footer>
+    </div>
+
+    <!-- Simple demo JS -->
+    <script>
+        // Simple tab switching for demo
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.tab + '-tab').classList.add('active');
+            });
+        });
+
+        // Simple match selector for demo
+        document.querySelector('.match-select').addEventListener('change', (e) => {
+            if (e.target.value) {
+                alert('Demo: In the real app, this would load data for the selected match using your API key!');
+            }
+        });
+    </script>
+</body>
+</html>

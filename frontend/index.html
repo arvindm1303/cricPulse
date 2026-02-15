@@ -3,79 +3,98 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cricket Score Viewer</title>
+    <title>Cricket Live Scores</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div class="container">
         <!-- Header -->
         <header class="header">
-            <h1>🏏 Live Cricket Scores</h1>
-            <div class="header-controls">
-                <select id="matchSelector" class="match-selector">
-                    <option value="">Loading matches...</option>
-                </select>
-                <button id="refreshBtn" class="refresh-btn" title="Refresh scores">
+            <div class="logo">
+                <span class="logo-icon">🏏</span>
+                <span class="logo-text">CricketLive</span>
+            </div>
+            <div class="refresh-controls">
+                <button id="refreshBtn" class="refresh-btn" title="Refresh">
                     <span class="refresh-icon">🔄</span>
                 </button>
+                <span id="lastUpdated" class="last-updated">Never</span>
             </div>
         </header>
 
-        <!-- Error/Loading Messages -->
-        <div id="loadingMessage" class="message loading">
+        <!-- Match Selection -->
+        <section class="match-selector">
+            <div class="selector-label">Select Match:</div>
+            <select id="matchSelect" class="match-select">
+                <option value="">Loading matches...</option>
+            </select>
+        </section>
+
+        <!-- Tabs -->
+        <nav class="tabs">
+            <button class="tab-btn active" data-tab="live">
+                <span class="live-indicator"></span>
+                Live Score
+            </button>
+            <button class="tab-btn" data-tab="scorecard">Scorecard</button>
+            <button class="tab-btn" data-tab="squad">Squad</button>
+        </nav>
+
+        <!-- Loading Spinner -->
+        <div id="loadingSpinner" class="loading-spinner hidden">
             <div class="spinner"></div>
-            <p>Loading matches...</p>
+            <p>Loading...</p>
         </div>
 
-        <div id="errorMessage" class="message error" style="display: none;">
+        <!-- Error Message -->
+        <div id="errorMessage" class="error-message hidden">
             <span class="error-icon">⚠️</span>
-            <p id="errorText"></p>
-            <button class="retry-btn" onclick="app.loadMatches()">Retry</button>
+            <span id="errorText">An error occurred</span>
+            <button id="retryBtn" class="retry-btn">Retry</button>
         </div>
 
-        <!-- Main Content -->
-        <main id="mainContent" style="display: none;">
-            <!-- Tab Navigation -->
-            <nav class="tabs">
-                <button class="tab-btn active" data-tab="live">
-                    <span class="live-indicator"></span>
-                    Live Score
-                </button>
-                <button class="tab-btn" data-tab="scorecard">Scorecard</button>
-                <button class="tab-btn" data-tab="squad">Squad</button>
-            </nav>
-
-            <!-- Last Updated -->
-            <div class="last-updated">
-                Last updated: <span id="lastUpdated">--</span>
+        <!-- Tab Content -->
+        <main class="tab-content">
+            <!-- Live Score Tab -->
+            <div id="live-tab" class="tab-pane active">
+                <div id="liveScoreContent" class="content-pane">
+                    <div class="no-data">
+                        <span class="no-data-icon">📊</span>
+                        <p>Select a match to view live scores</p>
+                    </div>
+                </div>
             </div>
 
-            <!-- Tab Contents -->
-            <div class="tab-content">
-                <!-- Live Score Tab -->
-                <div id="liveTab" class="tab-panel active">
-                    <div id="liveScoreContent"></div>
+            <!-- Scorecard Tab -->
+            <div id="scorecard-tab" class="tab-pane">
+                <div id="scorecardContent" class="content-pane">
+                    <div class="no-data">
+                        <span class="no-data-icon">📋</span>
+                        <p>Select a match to view scorecard</p>
+                    </div>
                 </div>
+            </div>
 
-                <!-- Scorecard Tab -->
-                <div id="scorecardTab" class="tab-panel">
-                    <div id="scorecardContent"></div>
-                </div>
-
-                <!-- Squad Tab -->
-                <div id="squadTab" class="tab-panel">
-                    <div id="squadContent"></div>
+            <!-- Squad Tab -->
+            <div id="squad-tab" class="tab-pane">
+                <div id="squadContent" class="content-pane">
+                    <div class="no-data">
+                        <span class="no-data-icon">👥</span>
+                        <p>Select a match to view squad</p>
+                    </div>
                 </div>
             </div>
         </main>
 
-        <!-- API Key Warning -->
-        <div id="apiKeyWarning" class="api-key-warning" style="display: none;">
-            <p>⚠️ API key not configured. Please edit <code>frontend/config.js</code> and add your CricAPI key.</p>
-            <p>Get your free API key at: <a href="https://www.cricapi.com/" target="_blank">cricapi.com</a></p>
-        </div>
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Data powered by CricAPI</p>
+        </footer>
     </div>
 
-    <script type="module" src="script.js"></script>
+    <!-- Scripts -->
+    <script src="config.js"></script>
+    <script src="api-service.js"></script>
+    <script src="script.js"></script>
 </body>
 </html>
